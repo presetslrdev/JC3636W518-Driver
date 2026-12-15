@@ -8,19 +8,19 @@ This document compares the stock vendor bundle (`ESP32_Display_Panel_JC3636W518`
 
 ---
 
-## 1. 180° Screen Rotation & the 2 px GRAM Offset
+## 1. Built-in 180° Rotation & 2 px GRAM Offset Handling
 
-### Before
-Flipping `MADCTL` to `0xC0` (180°) exposes **2 rows of stale/unwritten GRAM** at the visible bezel edge because the ST77916 panel active area is physically shifted by 2 rows relative to controller memory. In upright (`0°`) orientation those 2 rows sit behind the round bezel; at `180°` they slide into view as a persistent colored stripe.
+### Hardware Behavior (Raw `MADCTL`)
+On the JC3636W518 panel, the active visible glass area is physically shifted by 2 rows relative to ST77916 controller RAM. In upright (`0°`) orientation those 2 rows sit behind the round bezel; when flipping raw `MADCTL` to `0xC0` (180°) without offsetting `RASET`, those 2 rows enter the visible area.
 
-### After
-`Display::setRotation(2)` automatically sets `gap_y = 2` (`JC3636_PANEL_GAP_180`) in `CASET`/`RASET` windowing, completely eliminating the edge stripe, and `Touch::attachDisplay(&display)` simultaneously inverts CST816S touch coordinates `(359 - x, 359 - y)`.
+### In `JC3636W518-Driver`
+Without needing the full `ESP_Panel` stack, `Display::setRotation(2)` automatically applies `gap_y = 2` (`JC3636_PANEL_GAP_180`) in `CASET`/`RASET` windowing, and `Touch::attachDisplay(&display)` simultaneously inverts CST816S touch coordinates `(359 - x, 359 - y)`.
 
-You can verify the difference live on hardware with `examples/03_rotation_backlight`:
+You can test the hardware offset live with `examples/03_rotation_backlight`:
 ```text
 r 2        # 180° with automatic gap=(0, 2) -> clean bezel edge
-g 0 0      # simulate uncompensated driver -> 2 px stale stripe appears
-g 0 2      # stripe disappears immediately
+g 0 0      # raw MADCTL without gap -> 2 px hardware offset visible
+g 0 2      # clean bezel edge restored
 ```
 
 ---

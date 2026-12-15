@@ -22,7 +22,7 @@ Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display
 
 | Area | Before (Vendor `ESP32_Display_Panel`) | After (`JC3636W518-Driver`) |
 |---|---|---|
-| **180° screen rotation** | Flipped image shows a **2 px stale-pixel stripe** along the edge because the panel's active area is offset by 2 rows relative to ST77916 GRAM. | **Automatic `gap = 2 px` compensation** on `setRotation(2)` (verified on hardware), plus automatic touch coordinate inversion. |
+| **180° screen rotation** | Supported via heavy `ESP_Panel` / LVGL wrapper configuration. | **Built-in `setRotation(2)`** with automatic `gap = 2 px` ST77916 GRAM offset compensation + synchronized touch coordinate inversion in one call. |
 | **Touch responsiveness (CST816S)** | Controller enters auto-sleep when idle, dropping first taps and producing jittery swipe velocities. | **Auto-sleep disabled (`0xFE = 0xFF`)**, 3 ms background polling for instant lift-off detection, and **10 ms decimated 8-sample ring buffer** for smooth fling velocity (`getVelocity()`). |
 | **I2C driver compatibility** | Built on deprecated legacy `driver/i2c.h`, causing build conflicts on ESP-IDF 5.x / Arduino-ESP32 3.x. | Native **`driver/i2c_master.h`** (IDF 5.1+) with thread-safe shared I2C0 helpers (`addI2CDevice`, `i2cReadReg`, `i2cWriteReg`). |
 | **Tearing Effect (TE) & DMA** | Assumes TE or full-frame blocking writes; PSRAM DMA transfers stall on memory bandwidth. | Verified on the vendor schematic that **`LCD_TE` is unwired** on this PCB; uses **2–4 internal-SRAM DMA band buffers** (`acquireBuffer()` / `sendBuffer()`) with async ISR completion (`~40 MHz QSPI`, smooth 60 FPS free-paced updates). |
