@@ -151,9 +151,12 @@ void Touch::pollLoop() {
       continue;
     }
 
-    const int raw_x = ((p[2] & 0x0F) << 8) | p[3];
-    const int raw_y = ((p[4] & 0x0F) << 8) | p[5];
-    if (raw_x >= JC3636_WIDTH || raw_y >= JC3636_HEIGHT) continue;
+    int raw_x = ((p[2] & 0x0F) << 8) | p[3];
+    int raw_y = ((p[4] & 0x0F) << 8) | p[5];
+    // Discard uninitialized/garbage readings (e.g. 0x0FFF), but clamp mild edge overshoot (>=360) to panel bounds.
+    if (raw_x > 511 || raw_y > 511) continue;
+    if (raw_x >= JC3636_WIDTH) raw_x = JC3636_WIDTH - 1;
+    if (raw_y >= JC3636_HEIGHT) raw_y = JC3636_HEIGHT - 1;
 
     // Inverse transform from physical panel coordinates into rotated display coordinates.
     int x = raw_x, y = raw_y;
