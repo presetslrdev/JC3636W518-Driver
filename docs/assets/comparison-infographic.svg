@@ -37,11 +37,11 @@
   <text x="64" y="193" fill="#64748B" font-size="11">CPU render + DMA</text>
   <rect x="210" y="160" width="540" height="18" rx="6" fill="#1F2937"/>
   <rect x="210" y="160" width="328" height="18" rx="6" fill="url(#vendorBar)"/>
-  <text x="764" y="174" fill="#FCA5A5" font-size="13" font-weight="700">17.4 FPS  (57.5 ms · jitter 4.0 ms)</text>
+  <text x="764" y="174" fill="#FCA5A5" font-size="13" font-weight="700">17.4 FPS  (p50 57 / p99 61 ms · jitter 4.0 ms)</text>
 
   <rect x="210" y="184" width="540" height="18" rx="6" fill="#1F2937"/>
   <rect x="210" y="184" width="540" height="18" rx="6" fill="url(#accentBar)"/>
-  <text x="764" y="198" fill="#6EE7B7" font-size="13" font-weight="700">28.5 FPS  (35.1 ms · jitter 1.0 ms)  +64%</text>
+  <text x="764" y="198" fill="#6EE7B7" font-size="13" font-weight="700">28.5 FPS  (p50 35 / p99 36 ms · jitter 1.0 ms)</text>
 
   <!-- Benchmark 2: Solid 360x360 -->
   <text x="64" y="246" fill="#E2E8F0" font-size="13" font-weight="600">Solid 360x360</text>
@@ -159,7 +159,7 @@
 
   <rect x="770" y="762" width="288" height="42" rx="8" fill="#0B0F15" stroke="#263040"/>
   <text x="784" y="781" fill="#38BDF8" font-size="12" font-weight="700">40 MHz QSPI · 23 KB Internal DMA RAM</text>
-  <text x="784" y="796" fill="#94A3B8" font-size="11">Zero 1 ms tick stalls · CPU overlaps DMA</text>
+  <text x="784" y="796" fill="#94A3B8" font-size="11">0 / 9,300 DMA timeouts · CPU overlaps DMA</text>
 
   <text x="770" y="834" fill="#94A3B8" font-size="12">Arduino + PlatformIO + ESP-IDF 5.1+</text>
   <text x="770" y="852" fill="#94A3B8" font-size="12">+ Header-only LVGL 8 &amp; LVGL 9 adapter.</text>
@@ -175,6 +175,6 @@
   <text x="628" y="921" fill="#A78BFA" font-size="20" font-weight="800">2.67x Partial FPS</text>
   <text x="628" y="942" fill="#94A3B8" font-size="12">333 vs 125 FPS (120x120 widget)</text>
 
-  <text x="896" y="921" fill="#FBBF24" font-size="20" font-weight="800">0 Deps · MIT</text>
-  <text x="896" y="942" fill="#94A3B8" font-size="12">8 files · 36 KB · ESP-IDF 5.1+</text>
+  <text x="896" y="921" fill="#FBBF24" font-size="20" font-weight="800">0 Deps · 347 KB</text>
+  <text x="896" y="942" fill="#94A3B8" font-size="12">Flash · 24 KB RAM · 0/9300 timeouts</text>
 </svg>

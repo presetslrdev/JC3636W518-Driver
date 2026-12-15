@@ -31,7 +31,18 @@ Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display
 | **Animated 360×360 smoothness** *(CPU render + QSPI DMA, 180 frames)* | **17.4 FPS** (`avg 57.45 ms`, `p99 61.00 ms`, **`jitter 4.00 ms`**). | **28.5 FPS** (`avg 35.05 ms`, `p99 36.00 ms`, **`jitter 1.00 ms`**) — **`+64% FPS` and `4×` lower frame-time jitter**. |
 | **Solid 360×360 & Partial 120×120** *(40 MHz QSPI, same board)* | Solid: **43.5 FPS** (`23.00 ms`, `10.75 MB/s`) · Partial: **125.0 FPS** (`8.00 ms`, `3.43 MB/s`). | Solid: **58.8 FPS** (`17.00 ms`, `14.54 MB/s`, **`+35%`**) · Partial: **333.2 FPS** (`3.00 ms`, `9.15 MB/s`, **`2.67×`**). |
 
-See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md) for the full technical breakdown and how to run `04_benchmark_fps` on your board.
+### Measured Hardware Benchmarks (Same Board, 40 MHz QSPI)
+
+Both drivers were compiled with `esp32:esp32 3.3.11` (16-row internal DMA bands) and run sequentially on the **exact same GUITION JC3636W518** using the identical 3-part workload ([04_benchmark_fps](examples/04_benchmark_fps/04_benchmark_fps.ino)):
+
+| Test | Official `ESP32_Display_Panel 0.1.7` | `JC3636W518-Driver` | Gain |
+|---|---|---|---|
+| **Animated 360×360** *(180 frames, CPU render + DMA)* | **17.4 FPS** · `avg 57.45 ms` · `p50 57.0` · `p99 61.0` · **`jitter 4.00 ms`** · `4.30 MB/s` | **28.5 FPS** · `avg 35.05 ms` · `p50 35.0` · `p99 36.0` · **`jitter 1.00 ms`** · `7.05 MB/s` | **`+64% FPS` · `4×` lower jitter** |
+| **Solid 360×360** *(120 frames, 259 KB/frame)* | **43.5 FPS** · `avg 23.00 ms` · `p99 23.0` · `10.75 MB/s` | **58.8 FPS** · `avg 17.00 ms` · `p99 17.0` · `14.54 MB/s` | **`+35% FPS` (`-6.0 ms/frame`)** |
+| **Partial 120×120** *(300 frames, 29 KB/update)* | **125.0 FPS** · `avg 8.00 ms` · `p99 8.0` · `max 8.46` · `3.43 MB/s` | **333.2 FPS** · `avg 3.00 ms` · `p99 3.0` · `max 3.46` · `9.15 MB/s` | **`2.67× FPS` (`-5.0 ms`)** |
+| **DMA reliability & binary size** | Blocking poll · `351,671 B` Flash / `24,624 B` RAM (+ `ESP32_IO_Expander`) | **`0` timeouts / 9,300 transfers** · `347,271 B` Flash / `24,440 B` RAM (`0` deps) | **Zero stalls · `-4.4 KB` Flash** |
+
+See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md) for raw Serial logs and the full technical breakdown.
 
 ---
 
