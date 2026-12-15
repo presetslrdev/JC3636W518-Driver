@@ -7,7 +7,7 @@ Built directly on modern ESP-IDF primitives (`esp_lcd_panel_io_spi`, `driver/i2c
 > [Русская версия README](README.ru.md) · [Before vs After Comparison](docs/BEFORE_AFTER.md) · [Hardware & Schematic Notes](docs/HARDWARE.md)
 
 <p align="center">
-  <img src="docs/assets/jc3636w518-device.png" alt="GUITION JC3636W518 1.85-inch 360x360 round ESP32-S3 display" width="680"/>
+  <img src="docs/assets/jc3636w518-device.png" alt="GUITION JC3636W518 1.85-inch 360x360 round ESP32-S3 display" width="420"/>
 </p>
 
 ---

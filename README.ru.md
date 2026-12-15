@@ -7,7 +7,7 @@
 > [English README](README.md) · [Сравнение «До / После»](docs/BEFORE_AFTER.md) · [Аппаратные заметки и схема](docs/HARDWARE.md)
 
 <p align="center">
-  <img src="docs/assets/jc3636w518-device.png" alt="GUITION JC3636W518 — круглый 1.85-дюймовый 360x360 ESP32-S3 дисплей" width="680"/>
+  <img src="docs/assets/jc3636w518-device.png" alt="GUITION JC3636W518 — круглый 1.85-дюймовый 360x360 ESP32-S3 дисплей" width="420"/>
 </p>
 
 ---
