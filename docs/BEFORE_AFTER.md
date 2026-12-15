@@ -2,6 +2,10 @@
 
 This document compares the stock vendor bundle (`ESP32_Display_Panel_JC3636W518`) against **`JC3636W518-Driver`** across the real hardware issues encountered on the **GUITION JC3636W518** (`ESP32-S3R8`, 360 × 360 ST77916 QSPI + CST816S).
 
+<p align="center">
+  <img src="assets/comparison-infographic.svg" alt="JC3636W518-Driver vs Official ESP32_Display_Panel Infographic" width="100%"/>
+</p>
+
 ---
 
 ## 1. 180° Screen Rotation & the 2 px GRAM Offset
@@ -53,8 +57,11 @@ g 0 2      # stripe disappears immediately
 
 | Metric | Vendor `ESP32_Display_Panel` | `JC3636W518-Driver` |
 |---|---|---|
-| Source files in driver | 50+ (multi-board abstraction) | **6** (`jc3636_pins.h`, `jc3636_display.{h,cpp}`, `jc3636_touch.{h,cpp}`, `st77916_init.inc`) |
+| Source files in `src/` | **134** | **8** (`-94.0%`) |
+| Lines of code in `src/` | **21,865** | **1,174** (`18.6× smaller`) |
+| Total source size in `src/` | **810 KB** | **36 KB** (`22.5× lighter`) |
 | External library dependencies | `ESP32_IO_Expander`, legacy `driver/i2c.h`, `ESP_Panel_Conf.h` | **None** (standard ESP-IDF 5.1+ / Arduino-ESP32 3.x only) |
+| Compiled basic sketch (ESP32-S3) | Heavy multi-layer framework | **342 KB Flash (26%), 23.2 KB RAM (7%)** |
 | Internal DMA RAM used (default) | Full or single large buffer | **23 KB** (`2 × 16 × 360 × 2` bytes) |
 | LVGL 8 & LVGL 9 support | Requires manual glue / version-specific config | Built-in header-only `adapters/jc3636_lvgl.h` |
 | Works in ESP-IDF without Arduino | Partial | **First-class** (`CMakeLists.txt` + `idf_component.yml`) |

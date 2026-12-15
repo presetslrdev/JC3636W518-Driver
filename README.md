@@ -6,9 +6,17 @@ Built directly on modern ESP-IDF primitives (`esp_lcd_panel_io_spi`, `driver/i2c
 
 > [Русская версия README](README.ru.md) · [Before vs After Comparison](docs/BEFORE_AFTER.md) · [Hardware & Schematic Notes](docs/HARDWARE.md)
 
+<p align="center">
+  <img src="docs/assets/jc3636w518-device.png" alt="GUITION JC3636W518 1.85-inch 360x360 round ESP32-S3 display" width="680"/>
+</p>
+
 ---
 
 ## Why This Driver? (Before vs After)
+
+<p align="center">
+  <img src="docs/assets/comparison-infographic.svg" alt="JC3636W518-Driver vs Official ESP32_Display_Panel Infographic" width="100%"/>
+</p>
 
 Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display_Panel_JC3636W518` bundle, which brings a large multi-board abstraction layer and several hardware quirks that are painful to debug on real silicon.
 
@@ -19,7 +27,7 @@ Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display
 | **I2C driver compatibility** | Built on deprecated legacy `driver/i2c.h`, causing build conflicts on ESP-IDF 5.x / Arduino-ESP32 3.x. | Native **`driver/i2c_master.h`** (IDF 5.1+) with thread-safe shared I2C0 helpers (`addI2CDevice`, `i2cReadReg`, `i2cWriteReg`). |
 | **Tearing Effect (TE) & DMA** | Assumes TE or full-frame blocking writes; PSRAM DMA transfers stall on memory bandwidth. | Verified on the vendor schematic that **`LCD_TE` is unwired** on this PCB; uses **2–4 internal-SRAM DMA band buffers** (`acquireBuffer()` / `sendBuffer()`) with async ISR completion (`~40 MHz QSPI`, smooth 60 FPS free-paced updates). |
 | **RGB565 byte order** | Easy to get swapped colors (`0xFFE0` yellow rendering as pink). | Explicit `jc3636::rgb565(r, g, b)` and `jc3636::color::*` big-endian helpers verified on hardware. |
-| **Footprint & portability** | 50+ files, heavy config headers, Arduino/ESP_Panel coupling. | **6 focused source files**, zero external dependencies, works in **Arduino IDE**, **PlatformIO**, **ESP-IDF**, and **LVGL 8/9**. |
+| **Footprint & portability** | **134 source files, 21,865 LOC (810 KB)**, heavy `ESP_Panel_Conf.h` & `ESP32_IO_Expander` coupling. | **8 source files, 1,174 LOC (36 KB — 22.5× lighter)**, zero external dependencies, works in **Arduino IDE**, **PlatformIO**, **ESP-IDF**, and **LVGL 8/9**. |
 
 See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md) for the full technical breakdown and how to run `04_benchmark_fps` on your board.
 
