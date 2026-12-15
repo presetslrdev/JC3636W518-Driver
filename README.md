@@ -1,0 +1,133 @@
+# JC3636W518-Driver
+
+Fast, lightweight, framework-agnostic **ST77916 QSPI display** and **CST816S touch** driver for the **GUITION JC3636W518** (`ESP32-S3R8`, 1.85″ 360 × 360 round IPS).
+
+Built directly on modern ESP-IDF primitives (`esp_lcd_panel_io_spi`, `driver/i2c_master`, `driver/ledc`) with **zero UI framework dependencies** — drop it into **Arduino**, **PlatformIO**, **ESP-IDF**, or **LVGL 8/9**.
+
+> [Русская версия README](README.ru.md) · [Before vs After Comparison](docs/BEFORE_AFTER.md) · [Hardware & Schematic Notes](docs/HARDWARE.md)
+
+---
+
+## Why This Driver? (Before vs After)
+
+Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display_Panel_JC3636W518` bundle, which brings a large multi-board abstraction layer and several hardware quirks that are painful to debug on real silicon.
+
+| Area | Before (Vendor `ESP32_Display_Panel`) | After (`JC3636W518-Driver`) |
+|---|---|---|
+| **180° screen rotation** | Flipped image shows a **2 px stale-pixel stripe** along the edge because the panel's active area is offset by 2 rows relative to ST77916 GRAM. | **Automatic `gap = 2 px` compensation** on `setRotation(2)` (verified on hardware), plus automatic touch coordinate inversion. |
+| **Touch responsiveness (CST816S)** | Controller enters auto-sleep when idle, dropping first taps and producing jittery swipe velocities. | **Auto-sleep disabled (`0xFE = 0xFF`)**, 3 ms background polling for instant lift-off detection, and **10 ms decimated 8-sample ring buffer** for smooth fling velocity (`getVelocity()`). |
+| **I2C driver compatibility** | Built on deprecated legacy `driver/i2c.h`, causing build conflicts on ESP-IDF 5.x / Arduino-ESP32 3.x. | Native **`driver/i2c_master.h`** (IDF 5.1+) with thread-safe shared I2C0 helpers (`addI2CDevice`, `i2cReadReg`, `i2cWriteReg`). |
+| **Tearing Effect (TE) & DMA** | Assumes TE or full-frame blocking writes; PSRAM DMA transfers stall on memory bandwidth. | Verified on the vendor schematic that **`LCD_TE` is unwired** on this PCB; uses **2–4 internal-SRAM DMA band buffers** (`acquireBuffer()` / `sendBuffer()`) with async ISR completion (`~40 MHz QSPI`, smooth 60 FPS free-paced updates). |
+| **RGB565 byte order** | Easy to get swapped colors (`0xFFE0` yellow rendering as pink). | Explicit `jc3636::rgb565(r, g, b)` and `jc3636::color::*` big-endian helpers verified on hardware. |
+| **Footprint & portability** | 50+ files, heavy config headers, Arduino/ESP_Panel coupling. | **6 focused source files**, zero external dependencies, works in **Arduino IDE**, **PlatformIO**, **ESP-IDF**, and **LVGL 8/9**. |
+
+See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md) for the full technical breakdown and how to run `04_benchmark_fps` on your board.
+
+---
+
+## Hardware Pinout (Verified on Schematic)
+
+| Subsystem | Signal | GPIO | Notes |
+|---|---|---|---|
+| **Display (ST77916 QSPI)** | `SCLK` / `CS` | `9` / `10` | `SPI2_HOST`, 40 MHz QSPI |
+| | `SD0` / `SD1` / `SD2` / `SD3` | `11` / `12` / `13` / `14` | 32-bit cmd word (`0x02` cmd, `0x32` quad pixel) |
+| | `RST` / `BL` | `47` / `15` | Active-high LEDC PWM (1220 Hz, 10-bit) |
+| | `TE` | *(unwired)* | Not connected to any ESP32-S3 GPIO on this PCB |
+| **Touch (CST816S I2C0)** | `SDA` / `SCL` | `7` / `8` | 400 kHz, addr `0x15` |
+| | `TP_RST` / `TP_INT` | `40` / `41` | Polled at 3 ms; auto-sleep disabled (`0xFE = 0xFF`) |
+| **Other** | `BOOT` | `0` | Built-in button |
+| | `SD_MMC` (`CLK`/`CMD`/`D0`) | `3` / `4` / `2` | 1-bit / 4-bit SD_MMC slot |
+
+All pins can be overridden via compiler `-D` flags before including `<JC3636W518.h>` (see [src/jc3636_pins.h](src/jc3636_pins.h)).
+
+---
+
+## Installation
+
+### Arduino IDE / `arduino-cli`
+Clone or download this repository into your `Arduino/libraries/JC3636W518-Driver` folder.
+Recommended board settings for **ESP32-S3**:
+- **Board:** ESP32S3 Dev Module (`esp32:esp32:esp32s3`)
+- **Flash Size:** 16 MB (`QIO`)
+- **PSRAM:** OPI PSRAM
+- **USB CDC On Boot:** Enabled (`USBMode=hwcdc,CDCOnBoot=cdc`)
+
+### PlatformIO
+```ini
+[env:jc3636w518]
+platform = espressif32
+board = esp32-s3-devkitc-1
+framework = arduino
+board_build.arduino.memory_type = qio_opi
+board_build.flash_size = 16MB
+lib_deps =
+    https://github.com/presetslrdev/JC3636W518-Driver.git
+```
+
+### ESP-IDF (`>= 5.1`)
+Add this repository into your project's `components/JC3636W518-Driver` directory — `CMakeLists.txt` and `idf_component.yml` are included.
+
+---
+
+## Quick Start
+
+```cpp
+#include <Arduino.h>
+#include <JC3636W518.h>
+
+jc3636::Display display;
+jc3636::Touch touch;
+
+void setup() {
+  display.begin();                   // 40 MHz QSPI, 2x internal DMA band buffers, backlight on
+  display.setRotation(2);            // 180 deg flip (auto gap=2 px, zero edge artifact)
+
+  touch.attachDisplay(&display);     // Touch coordinates automatically follow display rotation
+  touch.begin();                     // CST816S on I2C0 with anti-sleep (0xFE=0xFF)
+
+  display.drawCalibrationPattern();  // Verify 360x360 alignment & bezel edges
+}
+
+void loop() {
+  jc3636::TouchPoint pt;
+  if (touch.read(pt)) {
+    display.drawDot(pt.x, pt.y, jc3636::color::YELLOW, 5);
+  }
+  delay(4);
+}
+```
+
+### High-FPS Async Band Pipeline
+```cpp
+const int rows = display.bandRows();
+for (int y = 0; y < jc3636::Display::HEIGHT; y += rows) {
+  const int h = min(rows, jc3636::Display::HEIGHT - y);
+  uint16_t *buf = display.acquireBuffer();  // Internal DMA RAM (11.5 KB)
+  renderBand(buf, y, h);                    // Fill big-endian RGB565 pixels
+  display.sendBuffer(0, y, jc3636::Display::WIDTH, h);  // Non-blocking DMA
+}
+display.waitIdle();
+```
+
+### LVGL 8 & LVGL 9
+Include `<adapters/jc3636_lvgl.h>` after `<lvgl.h>` — see [examples/05_lvgl_demo/05_lvgl_demo.ino](examples/05_lvgl_demo/05_lvgl_demo.ino).
+
+---
+
+## Examples
+
+| Example | What it demonstrates |
+|---|---|
+| [01_basic_graphics](examples/01_basic_graphics/01_basic_graphics.ino) | RGB565 color check, async DMA radial gradient, 0°/180° calibration with `gap = 2`. |
+| [02_touch_paint](examples/02_touch_paint/02_touch_paint.ino) | Live finger painting + swipe/fling velocity (`px/s`) over Serial. |
+| [03_rotation_backlight](examples/03_rotation_backlight/03_rotation_backlight.ino) | Interactive Serial console (`r 0/2`, `g x y`, `b 0..255`, `p 0/1`) + touch dot check. |
+| [04_benchmark_fps](examples/04_benchmark_fps/04_benchmark_fps.ino) | Real QSPI DMA throughput benchmark (full 360×360 frame & partial 120×120 updates). |
+| [05_lvgl_demo](examples/05_lvgl_demo/05_lvgl_demo.ino) | Drop-in LVGL 8 / LVGL 9 integration using `adapters/jc3636_lvgl.h`. |
+
+---
+
+## Credits & License
+
+Originally developed and hardware-verified by **presetslrdev** while porting the GUITION JC3636W518 to [PopkaStudio](https://github.com/PopaSpinka/PopkaStudio) (MIT), then extracted into a standalone, framework-agnostic driver.
+
+Published under the [MIT License](LICENSE).

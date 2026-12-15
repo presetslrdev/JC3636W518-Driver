@@ -1,0 +1,36 @@
+{
+  "name": "JC3636W518-Driver",
+  "version": "1.0.0",
+  "description": "Fast, lightweight, framework-agnostic QSPI display (ST77916) and touch (CST816S) driver for GUITION JC3636W518 (ESP32-S3, 360x360 round IPS).",
+  "keywords": [
+    "esp32",
+    "esp32-s3",
+    "jc3636w518",
+    "guition",
+    "st77916",
+    "cst816s",
+    "qspi",
+    "display",
+    "touch",
+    "lvgl"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/presetslrdev/JC3636W518-Driver.git"
+  },
+  "authors": [
+    {
+      "name": "presetslrdev",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "frameworks": [
+    "arduino",
+    "espidf"
+  ],
+  "platforms": [
+    "espressif32"
+  ],
+  "headers": "JC3636W518.h"
+}

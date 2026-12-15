@@ -1,0 +1,12 @@
+idf_component_register(
+    SRCS
+        "src/jc3636_display.cpp"
+        "src/jc3636_touch.cpp"
+    INCLUDE_DIRS
+        "src"
+    REQUIRES
+        driver
+        esp_lcd
+        esp_timer
+        freertos
+)

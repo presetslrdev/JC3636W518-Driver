@@ -1,0 +1,69 @@
+# Before vs After: `ESP32_Display_Panel_JC3636W518` vs `JC3636W518-Driver`
+
+This document compares the stock vendor bundle (`ESP32_Display_Panel_JC3636W518`) against **`JC3636W518-Driver`** across the real hardware issues encountered on the **GUITION JC3636W518** (`ESP32-S3R8`, 360 × 360 ST77916 QSPI + CST816S).
+
+---
+
+## 1. 180° Screen Rotation & the 2 px GRAM Offset
+
+### Before
+Flipping `MADCTL` to `0xC0` (180°) exposes **2 rows of stale/unwritten GRAM** at the visible bezel edge because the ST77916 panel active area is physically shifted by 2 rows relative to controller memory. In upright (`0°`) orientation those 2 rows sit behind the round bezel; at `180°` they slide into view as a persistent colored stripe.
+
+### After
+`Display::setRotation(2)` automatically sets `gap_y = 2` (`JC3636_PANEL_GAP_180`) in `CASET`/`RASET` windowing, completely eliminating the edge stripe, and `Touch::attachDisplay(&display)` simultaneously inverts CST816S touch coordinates `(359 - x, 359 - y)`.
+
+You can verify the difference live on hardware with `examples/03_rotation_backlight`:
+```text
+r 2        # 180° with automatic gap=(0, 2) -> clean bezel edge
+g 0 0      # simulate uncompensated driver -> 2 px stale stripe appears
+g 0 2      # stripe disappears immediately
+```
+
+---
+
+## 2. CST816S Touch Responsiveness & Swipe Velocity
+
+### Before
+- CST816S ships with **auto-sleep enabled**: after brief idle periods the chip sleeps and drops or delays the first touch report.
+- Interrupt-only or slow-loop polling misses the exact lift-off timestamp, causing fling/swipe velocity estimators to read near-zero speed from end-of-stroke deceleration.
+- Uses deprecated ESP-IDF 4.x `driver/i2c.h`, which conflicts with `driver/i2c_master.h` on ESP-IDF 5.x / Arduino-ESP32 3.x.
+
+### After
+- Writes **`0xFE = 0xFF`** at init to disable CST816S auto-sleep.
+- Runs a dedicated FreeRTOS task polling at **3 ms** so finger lift-off (`fingers == 0`) is detected immediately.
+- Decimates the 8-sample ring buffer to **10 ms** intervals (covering an 80 ms gesture window), giving smooth, repeatable `getVelocity(vx, vy)` readings in `px/s`.
+- Uses modern **`driver/i2c_master.h`** with a shared bus mutex so other I2C sensors on `SDA 7 / SCL 8` coexist safely.
+
+---
+
+## 3. QSPI DMA Pipeline & Unwired `LCD_TE`
+
+### Before
+- Full-frame PSRAM transfers contend with PSRAM cache/instruction fetches and stall QSPI DMA.
+- Drivers waiting on hardware TE either time out or waste frame budget because **`LCD_TE` is not connected to any ESP32-S3 GPIO** on the JC3636W518 PCB (verified on schematic sheets `2_S3R8.pdf` and `4_LCD.pdf`).
+
+### After
+- Allocates **2–4 internal-SRAM DMA-capable band buffers** (`16 × 360 × 2 = 11.5 KB` each, 16-byte aligned, `MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL`).
+- Uses `esp_lcd_panel_io_spi` with an `IRAM_ATTR` DMA completion callback (`on_color_trans_done`) and counting semaphore, allowing CPU rendering of band `N+1` to overlap with QSPI DMA transfer of band `N`.
+- `pushRect()` also transparently streams PSRAM or Flash buffers through the internal DMA band pool without user boilerplate.
+
+---
+
+## 4. Architecture & Footprint Comparison
+
+| Metric | Vendor `ESP32_Display_Panel` | `JC3636W518-Driver` |
+|---|---|---|
+| Source files in driver | 50+ (multi-board abstraction) | **6** (`jc3636_pins.h`, `jc3636_display.{h,cpp}`, `jc3636_touch.{h,cpp}`, `st77916_init.inc`) |
+| External library dependencies | `ESP32_IO_Expander`, legacy `driver/i2c.h`, `ESP_Panel_Conf.h` | **None** (standard ESP-IDF 5.1+ / Arduino-ESP32 3.x only) |
+| Internal DMA RAM used (default) | Full or single large buffer | **23 KB** (`2 × 16 × 360 × 2` bytes) |
+| LVGL 8 & LVGL 9 support | Requires manual glue / version-specific config | Built-in header-only `adapters/jc3636_lvgl.h` |
+| Works in ESP-IDF without Arduino | Partial | **First-class** (`CMakeLists.txt` + `idf_component.yml`) |
+
+---
+
+## 5. Measuring Real Throughput on Your Board
+
+Flash `examples/04_benchmark_fps` and open Serial at `115200` baud. It reports:
+- **Full-frame 360×360 async DMA FPS & MB/s** (`259,200` bytes/frame at 40 MHz QSPI)
+- **Partial 120×120 widget update FPS & ms/update**
+- **DMA transfer count & zero-timeout verification** (`timeouts=0`)
