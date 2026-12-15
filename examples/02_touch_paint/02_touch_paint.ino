@@ -7,7 +7,16 @@ jc3636::Display display;
 jc3636::Touch touch;
 
 static bool was_down = false;
+static int last_x = -1, last_y = -1;
 static uint8_t hue_step = 0;
+
+// Non-blocking Serial log: never stall ESP32-S3 USB HWCDC when no Serial Monitor is open.
+#define logNonBlocking(...)                                  \
+  do {                                                       \
+    if (Serial && Serial.availableForWrite() >= 64) {        \
+      Serial.printf(__VA_ARGS__);                            \
+    }                                                        \
+  } while (0)
 
 void setup() {
   Serial.begin(115200);
@@ -18,9 +27,9 @@ void setup() {
 
   touch.attachDisplay(&display);  // Automatically tracks display.setRotation()
   if (!touch.begin()) {
-    Serial.println("CST816S touch init failed!");
+    logNonBlocking("CST816S touch init failed!\n");
   } else {
-    Serial.println("Touch ready! Paint on the screen; double-tap BOOT (GPIO0) to clear.");
+    logNonBlocking("Touch ready! Paint on the screen; press BOOT (GPIO0) to clear.\n");
   }
   pinMode(JC3636_PIN_BOOT, INPUT_PULLUP);
 }
@@ -35,19 +44,25 @@ void loop() {
   if (touch.read(pt)) {
     if (!was_down) {
       was_down = true;
+      last_x = -1;
+      last_y = -1;
       hue_step = (hue_step + 47) & 0xFF;
-      Serial.printf("DOWN (%d, %d)\n", pt.x, pt.y);
+      logNonBlocking("DOWN (%d, %d)\n", pt.x, pt.y);
     }
-    const uint16_t col = jc3636::rgb565(hue_step, 255 - hue_step, 220);
-    display.drawDot(pt.x, pt.y, col, 5);
+    if (pt.x != last_x || pt.y != last_y) {
+      const uint16_t col = jc3636::rgb565(hue_step, 255 - hue_step, 220);
+      display.drawDot(pt.x, pt.y, col, 5);
+      last_x = pt.x;
+      last_y = pt.y;
+    }
   } else if (was_down) {
     was_down = false;
     float vx = 0, vy = 0;
     if (touch.getVelocity(vx, vy)) {
-      Serial.printf("UP   fling velocity: vx=%.0f px/s, vy=%.0f px/s\n", vx, vy);
+      logNonBlocking("UP   fling velocity: vx=%.0f px/s, vy=%.0f px/s\n", vx, vy);
     } else {
-      Serial.println("UP   (tap)");
+      logNonBlocking("UP   (tap)\n");
     }
   }
-  delay(4);
+  delay(2);
 }

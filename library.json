@@ -1,6 +1,6 @@
 {
   "name": "JC3636W518-Driver",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fast, lightweight, framework-agnostic QSPI display (ST77916) and touch (CST816S) driver for GUITION JC3636W518 (ESP32-S3, 360x360 round IPS).",
   "keywords": [
     "esp32",

@@ -142,7 +142,12 @@ void Touch::pollLoop() {
 
     const int fingers = p[1] & 0x0F;
     if (fingers < 1) {
-      if (hist_n_ || live_.pressed) clearHistory();
+      // Mark released immediately, but keep hist_ intact so getVelocity() can be read on lift-off.
+      if (live_.pressed) {
+        portENTER_CRITICAL(&g_hist_mux);
+        live_.pressed = false;
+        portEXIT_CRITICAL(&g_hist_mux);
+      }
       continue;
     }
 
@@ -163,6 +168,10 @@ void Touch::pollLoop() {
     const TouchSample sample = {(int16_t)x, (int16_t)y, now_us};
 
     portENTER_CRITICAL(&g_hist_mux);
+    if (!live_.pressed) {
+      // New stroke started: reset previous stroke's velocity history.
+      hist_n_ = 0;
+    }
     live_.pressed = true;
     live_.x = sample.x;
     live_.y = sample.y;
