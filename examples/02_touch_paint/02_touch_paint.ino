@@ -10,6 +10,24 @@ static bool was_down = false;
 static int last_x = -1, last_y = -1;
 static uint8_t hue_step = 0;
 
+// Draw a continuous stroke between two touch samples so fast swipes have zero gaps.
+static void drawStroke(int x0, int y0, int x1, int y1, uint16_t col, int radius) {
+  const int dx = x1 - x0;
+  const int dy = y1 - y0;
+  const int dist = max(abs(dx), abs(dy));
+  const int step = max(1, radius - 1);
+  if (dist <= step) {
+    display.drawDot(x1, y1, col, radius);
+    return;
+  }
+  const int n = (dist + step - 1) / step;
+  for (int i = 1; i <= n; ++i) {
+    const int x = x0 + (dx * i) / n;
+    const int y = y0 + (dy * i) / n;
+    display.drawDot(x, y, col, radius);
+  }
+}
+
 // Non-blocking Serial log: never stall ESP32-S3 USB HWCDC when no Serial Monitor is open.
 #define logNonBlocking(...)                                  \
   do {                                                       \
@@ -51,7 +69,11 @@ void loop() {
     }
     if (pt.x != last_x || pt.y != last_y) {
       const uint16_t col = jc3636::rgb565(hue_step, 255 - hue_step, 220);
-      display.drawDot(pt.x, pt.y, col, 5);
+      if (last_x >= 0) {
+        drawStroke(last_x, last_y, pt.x, pt.y, col, 5);
+      } else {
+        display.drawDot(pt.x, pt.y, col, 5);
+      }
       last_x = pt.x;
       last_y = pt.y;
     }
