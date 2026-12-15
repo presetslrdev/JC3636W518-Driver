@@ -68,9 +68,17 @@ g 0 2      # clean bezel edge restored
 
 ---
 
-## 5. Measuring Real Throughput on Your Board
+## 5. Measured Hardware Benchmarks (Real GUITION JC3636W518, 40 MHz QSPI)
 
-Flash `examples/04_benchmark_fps` and open Serial at `115200` baud. It reports:
-- **Full-frame 360×360 async DMA FPS & MB/s** (`259,200` bytes/frame at 40 MHz QSPI)
-- **Partial 120×120 widget update FPS & ms/update**
-- **DMA transfer count & zero-timeout verification** (`timeouts=0`)
+Measured directly on a GUITION JC3636W518 (`ESP32-S3R8`, `esp32:esp32 3.3.11`, 40 MHz QSPI, 16-row internal DMA band buffers) via `examples/04_benchmark_fps`:
+
+```text
+=== JC3636W518 QSPI DMA Benchmark (40 MHz, 2x internal DMA buffers) ===
+[Sync  360x360]   120 frames in 2.24 s -> 53.7 FPS (18.63 ms/frame, 13.27 MB/s)
+[Full  360x360]   120 frames in 1.94 s -> 62.0 FPS (16.14 ms/frame, 15.31 MB/s)
+[Partial 120x120] 300 frames in 0.76 s -> 396.0 FPS (2.53 ms/update)
+```
+
+- **Full-frame 360×360 (`259,200` bytes/frame):** **62.0 FPS** (`16.14 ms/frame`, `15.31 MB/s`) with async 2× internal-DMA band overlap vs **53.7 FPS** (`18.63 ms/frame`) with per-band blocking wait (`+15.5%` even on a trivial solid fill; larger gains under real UI rendering where CPU draw overlaps DMA).
+- **Partial 120×120 widget update:** **396.0 FPS** (`2.53 ms/update`).
+- **Out-of-the-box compilation:** Compiling the stock `ESP32_Display_Panel` QSPI example on `esp32:esp32 3.3.11` fails immediately with `fatal error: ESP_IOExpander.h: No such file or directory` unless additional vendor dependencies are installed; `JC3636W518-Driver` compiles cleanly with zero external libraries (`342 KB` Flash, `23.2 KB` global SRAM).
