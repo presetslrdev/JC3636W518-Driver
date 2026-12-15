@@ -27,8 +27,9 @@ Most projects on the **GUITION JC3636W518** start from the vendor `ESP32_Display
 | **I2C driver compatibility** | Built on deprecated legacy `driver/i2c.h`, causing build conflicts on ESP-IDF 5.x / Arduino-ESP32 3.x. | Native **`driver/i2c_master.h`** (IDF 5.1+) with thread-safe shared I2C0 helpers (`addI2CDevice`, `i2cReadReg`, `i2cWriteReg`). |
 | **Tearing Effect (TE) & DMA** | Assumes TE or full-frame blocking writes; PSRAM DMA transfers stall on memory bandwidth. | Verified on the vendor schematic that **`LCD_TE` is unwired** on this PCB; uses **2–4 internal-SRAM DMA band buffers** (`acquireBuffer()` / `sendBuffer()`) with async ISR completion (`~40 MHz QSPI`, smooth 60 FPS free-paced updates). |
 | **RGB565 byte order** | Easy to get swapped colors (`0xFFE0` yellow rendering as pink). | Explicit `jc3636::rgb565(r, g, b)` and `jc3636::color::*` big-endian helpers verified on hardware. |
-| **Footprint & portability** | **134 source files, 21,865 LOC (810 KB)**, requires external `ESP32_IO_Expander` (`ESP_IOExpander.h`) even for QSPI-only builds. | **8 source files, 1,174 LOC (36 KB — 22.5× lighter)**, zero external dependencies, works out of the box on **ESP32 Arduino 3.x / ESP-IDF 5.1+** and **LVGL 8/9**. |
-| **Measured QSPI DMA throughput** *(40 MHz, real JC3636W518)* | Blocking per-band transfer: **53.7 FPS** (`18.63 ms/frame`, `13.27 MB/s`). | Async 2× internal-DMA band pipeline: **62.0 FPS** full 360×360 (`16.14 ms/frame`, `15.31 MB/s`), **396.0 FPS** partial 120×120 (`2.53 ms/update`). |
+| **Footprint & portability** | **134 source files, 21,865 LOC (810 KB)**, requires external `ESP32_IO_Expander` (`ESP_IOExpander.h`) even for QSPI-only builds. | **8 source files, 1,177 LOC (36 KB — 22.5× lighter)**, zero external dependencies, works out of the box on **ESP32 Arduino 3.x / ESP-IDF 5.1+** and **LVGL 8/9**. |
+| **Animated 360×360 smoothness** *(CPU render + QSPI DMA, 180 frames)* | **17.4 FPS** (`avg 57.45 ms`, `p99 61.00 ms`, **`jitter 4.00 ms`**). | **28.5 FPS** (`avg 35.05 ms`, `p99 36.00 ms`, **`jitter 1.00 ms`**) — **`+64% FPS` and `4×` lower frame-time jitter**. |
+| **Solid 360×360 & Partial 120×120** *(40 MHz QSPI, same board)* | Solid: **43.5 FPS** (`23.00 ms`, `10.75 MB/s`) · Partial: **125.0 FPS** (`8.00 ms`, `3.43 MB/s`). | Solid: **58.8 FPS** (`17.00 ms`, `14.54 MB/s`, **`+35%`**) · Partial: **333.2 FPS** (`3.00 ms`, `9.15 MB/s`, **`2.67×`**). |
 
 See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md) for the full technical breakdown and how to run `04_benchmark_fps` on your board.
 
@@ -130,7 +131,7 @@ Include `<adapters/jc3636_lvgl.h>` after `<lvgl.h>` — see [examples/05_lvgl_de
 | [01_basic_graphics](examples/01_basic_graphics/01_basic_graphics.ino) | RGB565 color check, async DMA radial gradient, 0°/180° calibration with `gap = 2`. |
 | [02_touch_paint](examples/02_touch_paint/02_touch_paint.ino) | Live finger painting + swipe/fling velocity (`px/s`) over Serial. |
 | [03_rotation_backlight](examples/03_rotation_backlight/03_rotation_backlight.ino) | Interactive Serial console (`r 0/2`, `g x y`, `b 0..255`, `p 0/1`) + touch dot check. |
-| [04_benchmark_fps](examples/04_benchmark_fps/04_benchmark_fps.ino) | Real QSPI DMA throughput benchmark (full 360×360 frame & partial 120×120 updates). |
+| [04_benchmark_fps](examples/04_benchmark_fps/04_benchmark_fps.ino) | Real QSPI DMA throughput & animation smoothness benchmark (`FPS`, `p50/p95/p99/max`, `jitter`). |
 | [05_lvgl_demo](examples/05_lvgl_demo/05_lvgl_demo.ino) | Drop-in LVGL 8 / LVGL 9 integration using `adapters/jc3636_lvgl.h`. |
 
 ---

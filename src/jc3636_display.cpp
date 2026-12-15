@@ -163,8 +163,11 @@ bool Display::begin(const DisplayConfig &cfg) {
     memset(bufs_[i], 0, bytes);
   }
 
-  // Apply initial rotation and turn display on.
-  setRotation(rot_);
+  // Apply initial rotation before GRAM clear (free_sem_ is still 0 until clear finishes).
+  static constexpr uint8_t kMadctl[4] = {0x00, 0x60, 0xC0, 0xA0};
+  gap_y_ = (rot_ == 2) ? JC3636_PANEL_GAP_180 : 0;
+  gap_x_ = 0;
+  txParam(ST_MADCTL, &kMadctl[rot_], 1);
   txParam(ST_DISPON, nullptr, 0);
 
   // Clear GRAM to black before raising backlight.
