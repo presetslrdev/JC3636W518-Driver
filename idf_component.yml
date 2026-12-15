@@ -1,4 +1,4 @@
-version: "1.0.1"
+version: "1.0.2"
 description: "Lightweight QSPI ST77916 display and CST816S touch driver for GUITION JC3636W518 (ESP32-S3, 360x360 round IPS)."
 url: "https://github.com/presetslrdev/JC3636W518-Driver"
 dependencies:
